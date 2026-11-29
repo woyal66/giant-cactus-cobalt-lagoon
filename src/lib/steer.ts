@@ -364,3 +364,53 @@ export function steerLegIndex(
   const t = nextTurn(boat, pts, navIndex);
   return t && t.now && t.index === navIndex - 1 ? t.index : navIndex;
 }
+
+/**
+ * The line under the steering tape. On a skipper's own track every mark counts, so the next
+ * mark is always named ("Mark 3 of 5 in 180 m"), with the next real turn after it; a turn that
+ * is due now, and the arrival, take over. Before the first mark it just leads there.
+ */
+export function markLine(
+  boat: LatLng,
+  pts: LatLng[],
+  navIndex: number,
+  turn: TurnAhead | null,
+  fmt: (m: number) => string,
+  heading: (d: number) => string,
+): string {
+  if (!pts.length || navIndex < 0 || navIndex >= pts.length) return "";
+  const n = pts.length;
+  const toMark = haversineMeters(boat, pts[navIndex]!);
+  if (turn?.now) return describeTurn(turn, fmt, heading);
+  if (navIndex === 0) return `Head to mark 1 (the start): ${fmt(toMark)}`;
+  if (navIndex === n - 1) return turn && "arrival" in turn && turn.now ? "Arriving at the last mark" : `Last mark in ${fmt(toMark)}`;
+  let then = "";
+  if (turn && !("arrival" in turn)) {
+    const side = turn.turnDeg > 0 ? "starboard" : "port";
+    const deg = Math.round(Math.abs(turn.turnDeg));
+    then = turn.index === navIndex ? `, then ${deg}° ${side}` : ` · ${deg}° ${side} at mark ${turn.index + 1}`;
+  }
+  return `Mark ${navIndex + 1} of ${n} in ${fmt(toMark)}${then}`;
+}
+
+/**
+ * Where to start following a track from where the boat is now. Nearer the last mark than the
+ * first (by a clear margin, so a closed loop isn't flipped) → suggest following it reversed,
+ * e.g. leaving the anchorage the track was drawn into. Beside the route part-way along → pick up
+ * at the mark ahead instead of going back to mark 1.
+ */
+export function followStart(
+  boat: LatLng | null | undefined,
+  pts: LatLng[],
+): { reverse: boolean; index: number; offM: number } {
+  if (!boat || pts.length < 2) return { reverse: false, index: 0, offM: 0 };
+  const toFirst = haversineMeters(boat, pts[0]!);
+  const toLast = haversineMeters(boat, pts[pts.length - 1]!);
+  const span = haversineMeters(pts[0]!, pts[pts.length - 1]!);
+  const reverse = span > 100 && toLast + Math.max(50, span * 0.15) < toFirst;
+  const route = reverse ? pts.slice().reverse() : pts;
+  const fix = locateOnRoute(boat, route, 0);
+  // Pick up part-way only when the boat is near the line (within 300 m); otherwise lead to the start.
+  const index = fix && fix.distM <= 300 && fix.index > 0 ? Math.min(fix.index, route.length - 1) : 0;
+  return { reverse, index, offM: fix?.distM ?? 0 };
+}

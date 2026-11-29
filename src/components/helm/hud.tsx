@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
 import { Layers, LocateFixed, Navigation2, Wind as WindIcon, Settings } from "lucide-react";
 import {
   bearingDegrees,
@@ -7,9 +6,7 @@ import {
   formatHeading,
   formatMeters,
   haversineMeters,
-  metresAlong,
   msToKnots,
-  cornerIndexes,
 } from "@/lib/geo";
 import { formatLength } from "@/lib/units";
 import { formatScope, hoursUntil, rodeMath } from "@/lib/anchor";
@@ -23,6 +20,7 @@ import { windCardinal } from "@/lib/weather";
 import { unlockAlarmAudio } from "@/hooks/helm-runtime";
 import { useWx } from "@/hooks/weather";
 import { useHelm, guidePoints, useUnitsKey } from "@/store/helm";
+import { markMob } from "./mob-action";
 
 
 /** Push the chart button columns below the steering bar when it is showing. */
@@ -71,7 +69,6 @@ export function TopHud() {
   const setPanel = useHelm((s) => s.setPanel);
   const mob = useHelm((s) => s.mob);
   const panel = useHelm((s) => s.panel);
-  const dropMob = useHelm((s) => s.dropMob);
   const wx = useWx();
   const gust = wx.data?.now.gustKn ?? 0;
   const tracking = Boolean(passage && passage.waypoints.length >= 2);
@@ -166,8 +163,7 @@ export function TopHud() {
             aria-label={mob ? "Man overboard is marked" : "Man overboard"}
             onClick={() => {
               if (mob) return;
-              unlockAlarmAudio();
-              if (!dropMob()) toast("Need a GPS fix before MOB.");
+              markMob();
             }}
           >
             <span className="font-display text-t13 font-semibold leading-none">MOB</span>
@@ -400,14 +396,9 @@ export function NavRibbon() {
     boat && pts.length >= 2
       ? steerCue(boat, pts, steerSense, 0, nav?.index)
       : null;
-  const corners = cornerIndexes(pts);
-  const nextCorner =
-    nav == null ? null : (corners.find((i) => i >= nav.index) ?? null);
-  const toCorner =
-    boat && nav && nextCorner != null
-      ? metresAlong(pts, boat, nav.index, nextCorner)
-      : null;
   const remaining = cue ? formatMeters(cue.remainM) : null;
+  // Time to go at the present speed (blank when stopped).
+  const ttg = cue && boat && boat.speedMs > 0.3 ? formatTtg(cue.remainM / boat.speedMs) : null;
   const xte =
     cue && Math.abs(cue.xteM) >= 1
       ? `${cue.xteM < 10 ? Math.abs(cue.xteM).toFixed(1) : formatMeters(Math.abs(cue.xteM))} ${cue.xteM > 0 ? "stb" : "port"}`
@@ -429,8 +420,7 @@ export function NavRibbon() {
             </p>
             {remaining ? (
               <p className="mt-0.5 text-t13 text-muted-foreground">
-                {toCorner != null ? `${formatMeters(toCorner)} along to the corner · ` : ""}
-                {remaining} left · {xte}
+                {remaining} to go{ttg ? ` · ${ttg}` : ""} · {xte}
               </p>
             ) : null}
           </button>

@@ -59,6 +59,8 @@ export function isBackgroundGpsActive(): boolean {
 export function startBackgroundGps(
   onFix: (pos: GeolocationPosition) => void,
   onDenied: () => void,
+  /** The watcher couldn't start at all (not a refusal): the caller should fall back. */
+  onFail?: () => void,
 ): BackgroundWatch {
   let id: string | null = null;
   let stopped = false;
@@ -89,9 +91,12 @@ export function startBackgroundGps(
       if (stopped) void bg().removeWatcher({ id: watcherId });
     })
     .catch(() => {
-      if (!stopped) activeWatchers -= 1;
+      const wasRunning = !stopped;
+      if (wasRunning) activeWatchers -= 1;
       stopped = true;
-      onDenied();
+      if (!wasRunning) return;
+      if (onFail) onFail();
+      else onDenied();
     });
 
   return {

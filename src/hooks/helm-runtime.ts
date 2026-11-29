@@ -38,6 +38,7 @@ import {
   type BackgroundWatch,
 } from "@/lib/background-gps";
 import { useHelm, guidePoints } from "@/store/helm";
+import { courseFromFixes, type CourseRef } from "@/lib/course";
 import type { Waypoint } from "@/lib/passages";
 
 const MUSGRAVE: Waypoint[] = [
@@ -90,20 +91,32 @@ export function useGpsWatch() {
     let bgWatch: BackgroundWatch | null = null;
     let pending = false;
     let pendingAt = 0;
+    // Course and speed worked out from movement, for fixes that don't carry them.
+    let courseRef: CourseRef | null = null;
 
     const applyFix = (pos: GeolocationPosition) => {
       if (stopped) return;
       const s = useHelm.getState();
       // A drag test parks the boat outside the circle; live GPS must not snap it back.
       if (s.demoPlaying || Date.now() < demoHoldUntil) return;
-      const heading = Number.isFinite(pos.coords.heading)
-        ? (pos.coords.heading as number)
-        : (s.boat?.heading ?? null);
+      courseRef = courseFromFixes(courseRef, {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        at: Date.now(),
+        accuracy: pos.coords.accuracy,
+      });
+      // iPhones send -1 for "no speed / no course"; treat any negative as missing.
+      const rawHeading = pos.coords.heading;
+      const rawSpeed = pos.coords.speed;
+      const gpsHeading = rawHeading != null && Number.isFinite(rawHeading) && rawHeading >= 0 ? rawHeading : null;
+      const gpsSpeed = rawSpeed != null && Number.isFinite(rawSpeed) && rawSpeed >= 0 ? rawSpeed : null;
+      // The phone's own course when it sends one (at speed); else the course from movement.
+      const heading = gpsHeading ?? courseRef.headingDeg ?? s.boat?.heading ?? null;
       const fix = {
         lat: pos.coords.latitude,
         lng: pos.coords.longitude,
         heading,
-        speedMs: pos.coords.speed ?? 0,
+        speedMs: gpsSpeed ?? courseRef.speedMs,
         accuracy: pos.coords.accuracy,
         source: "gps" as const,
         at: Date.now(),
@@ -148,9 +161,12 @@ export function useGpsWatch() {
       bgWatch = null;
     };
 
+    /** Lock-screen GPS failed to start this session: use the ordinary watcher instead. */
+    let bgBroken = false;
+
     /** On the phone, any armed watch must survive the screen locking. */
     const wantBackground = () => {
-      if (!isNativeApp()) return false;
+      if (!isNativeApp() || bgBroken) return false;
       const s = useHelm.getState();
       return Boolean(s.anchor) || s.drawMode === "record" || Boolean(s.activePassage);
     };
@@ -265,7 +281,17 @@ export function useGpsWatch() {
         clearWatch();
         clearPoll();
         mode = "bg";
-        bgWatch = startBackgroundGps(applyFix, () => useHelm.getState().setGpsDenied(true));
+        bgWatch = startBackgroundGps(
+          applyFix,
+          () => useHelm.getState().setGpsDenied(true),
+          () => {
+            // Better fixes with the screen on (and the GPS-lost alarm) than none at all.
+            bgBroken = true;
+            bgWatch = null;
+            mode = null;
+            sync();
+          },
+        );
         return;
       }
       stopBg();
@@ -374,6 +400,7 @@ export function useDemoCruise() {
 
 export function useAnchorWatch() {
   const guard = useRef<GuardState>(freshGuard(Date.now(), true));
+  const lastAlarm = useRef({ drag: false, gps: false });
 
   useEffect(() => {
     let timer = 0;
@@ -423,13 +450,8 @@ export function useAnchorWatch() {
           isGoodFix(boat.accuracy, boat.source) &&
           fresh,
       );
-      const dragging = Boolean(
-        fresh &&
-          boat &&
-          anchor &&
-          fixPreciseForWatch(boat.accuracy, anchor.radiusM) &&
-          !boatInsideWatch(boat, anchor),
-      );
+      const precise = Boolean(boat && anchor && fixPreciseForWatch(boat.accuracy, anchor.radiusM));
+      const dragging = Boolean(fresh && boat && anchor && precise && !boatInsideWatch(boat, anchor));
       const pts = s.activePassage
         ? guidePoints(s.activePassage, s.crumb, {
             turnDeg: s.trackTurnDeg,
@@ -449,6 +471,7 @@ export function useAnchorWatch() {
         goodFix,
         fixAt: boat?.at,
         dragging: dragging && goodFix,
+        precise: !anchor || precise,
         // The off-track alarm was removed (a distraction); steering cues stay.
         offTrack: false,
         armed: watchOn,
@@ -459,11 +482,20 @@ export function useAnchorWatch() {
       if (goodFix && s.gpsLostAck) s.clearGpsLostAck();
       const showGps = s.gpsAlarmOn && alarms.gpsLost && !s.gpsLostAck;
       if (s.gpsLost !== showGps) s.setGpsLost(showGps);
+      // Silence covers the alarm that was ringing, not the rest of the night: once it clears, or
+      // a different alarm starts (GPS lost after a drag), the next one sounds again.
+      const was = lastAlarm.current;
+      lastAlarm.current = { drag: alarms.drag, gps: showGps };
+      let muted = s.alarmMuted;
+      if (muted && ((!alarms.drag && !showGps) || (alarms.drag && !was.drag) || (showGps && !was.gps))) {
+        s.setAlarmMuted(false);
+        muted = false;
+      }
       const mobOn = Boolean(s.mob);
-      const emergency = (alarms.drag || showGps) && !s.alarmMuted;
+      const emergency = (alarms.drag || showGps) && !muted;
       const earOn =
         s.steerEar &&
-        !s.alarmMuted &&
+        !muted &&
         Boolean(s.activePassage) &&
         goodFix &&
         cue != null &&
@@ -471,7 +503,7 @@ export function useAnchorWatch() {
         !emergency;
       if (earOn) setSteerEar(cue.xteM);
       else stopSteerEar();
-      const ringing = (emergency || (alarms.xte && !s.steerEar)) && !s.alarmMuted;
+      const ringing = (emergency || (alarms.xte && !s.steerEar)) && !muted;
       if (anchor) showAnchorStatus(ANCHOR_STATUS);
       else clearAnchorStatus();
       if (ringing) {

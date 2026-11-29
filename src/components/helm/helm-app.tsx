@@ -28,6 +28,7 @@ import { PinCard } from "@/components/helm/pin-card";
 import { AnchorageCard } from "@/components/helm/anchorage-cards";
 import { AddPlaceCard, PlaceCard } from "@/components/helm/place-cards";
 import { AisCard } from "@/components/helm/ais-card";
+import { ArrivalPrompt } from "@/components/helm/arrival-prompt";
 import { useAis } from "@/hooks/ais";
 import { useRescueReminder } from "@/hooks/rescue-reminder";
 import { PerfChip } from "@/components/helm/perf-chip";
@@ -51,6 +52,7 @@ import { useTripRecorder } from "@/hooks/trip-recorder";
 import { useBatterySaver } from "@/hooks/battery";
 import { TripSummaryPanel } from "@/components/helm/trip-panels";
 import { useHelm } from "@/store/helm";
+import { useVoiceGuide } from "@/components/helm/voice-guide";
 
 // The passage planner (and its settings, graph and window finder) loads when first opened.
 // The 3D view (MapLibre, ~1 MB) only loads when opened.
@@ -67,6 +69,7 @@ export function HelmApp() {
   useBatterySaver();
   useWakeLock();
   useMarkMade();
+  useVoiceGuide();
   useAutoNight();
   useRemoteWatch();
   useMobDrift();
@@ -161,6 +164,7 @@ export function HelmApp() {
       <AnchorageCard />
       <PlaceCard />
       <AisCard />
+      <ArrivalPrompt />
       <AddPlaceCard />
       <PerfChip />
       <WebNotice />
@@ -174,8 +178,11 @@ export function HelmApp() {
       <FirstRunGuide />
       <Toaster
         theme="dark"
-        position="bottom-center"
-        offset={{ bottom: "5.4rem" }}
+        // At the top, under the steering tape: messages never cover the dock or the boat.
+        position="top-center"
+        offset={{ top: "7.2rem" }}
+        mobileOffset={{ top: "7.2rem" }}
+        visibleToasts={2}
         toastOptions={{
           className:
             "!bg-card !text-foreground !border !border-border !font-sans",

@@ -243,3 +243,24 @@ describe("watch guard", () => {
     assert.equal(r.state.dragSince, t0);
   });
 });
+
+describe("vague fixes and the drag clock", () => {
+  it("a vague fix in between doesn't restart the 12 s count", () => {
+    let s = freshGuard(0, true);
+    const base = { visible: true, goodFix: true, offTrack: false, armed: true };
+    // Precise fix outside at t=0, vague fixes (can't judge the circle) every other second.
+    for (let t = 0; t <= 13_000; t += 1000) {
+      const precise = (t / 1000) % 2 === 0;
+      const r = stepGuard(s, { ...base, now: t, fixAt: t, dragging: precise, precise });
+      s = r.state;
+      if (t === 13_000) assert.equal(r.alarms.drag, true);
+    }
+  });
+  it("a precise fix back inside still clears it", () => {
+    let s = freshGuard(0, true);
+    const base = { visible: true, goodFix: true, offTrack: false, armed: true, precise: true };
+    s = stepGuard(s, { ...base, now: 0, fixAt: 0, dragging: true }).state;
+    s = stepGuard(s, { ...base, now: 5000, fixAt: 5000, dragging: false }).state;
+    assert.equal(stepGuard(s, { ...base, now: 13_000, fixAt: 13_000, dragging: true }).alarms.drag, false);
+  });
+});

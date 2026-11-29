@@ -341,10 +341,33 @@ export async function downloadPack(
   if (est.tooWide) {
     throw new Error("Zoom in on the reef — packs cover a lagoon, not the ocean.");
   }
+  // One download at a time: a second one used to abort the first without a word.
+  if (abort && !abort.signal.aborted) {
+    throw new Error("Another offline area is still downloading. Try again when it has finished.");
+  }
   void navigator.storage?.persist?.();
-  abort?.abort();
-  abort = new AbortController();
-  const signal = abort.signal;
+  const mine = new AbortController();
+  abort = mine;
+  const signal = mine.signal;
+  try {
+    return await downloadJobs(b, est, name, onProgress, signal);
+  } finally {
+    if (abort === mine) abort = null;
+  }
+}
+
+/** True while an offline area is downloading. */
+export function packDownloading(): boolean {
+  return Boolean(abort && !abort.signal.aborted);
+}
+
+async function downloadJobs(
+  b: BBox,
+  est: PackEstimate,
+  name: string,
+  onProgress: (p: PackProgress) => void,
+  signal: AbortSignal,
+): Promise<OfflinePack> {
   const jobs: { source: OfflineSource; z: number; x: number; y: number }[] = [];
   for (const source of SOURCES) {
     for (let z = est.minZ; z <= Math.min(est.maxZ, SOURCE_MAX_Z[source]); z += 1) {
@@ -416,6 +439,25 @@ export async function downloadPack(
     savedAt: new Date().toISOString(),
   };
   await savePackMeta(pack);
-  abort = null;
   return pack;
+}
+/** The box round a track, `padM` beyond its marks each way (so the approach shows too). */
+export function trackBox(pts: LatLng[], padM = 300): BBox | null {
+  if (!pts.length) return null;
+  let south = Infinity, north = -Infinity, west = Infinity, east = -Infinity;
+  for (const p of pts) {
+    south = Math.min(south, p.lat);
+    north = Math.max(north, p.lat);
+    west = Math.min(west, p.lng);
+    east = Math.max(east, p.lng);
+  }
+  const sw = destPoint(destPoint({ lat: south, lng: west }, 180, padM), 270, padM);
+  const ne = destPoint(destPoint({ lat: north, lng: east }, 0, padM), 90, padM);
+  return { south: sw.lat, west: sw.lng, north: ne.lat, east: ne.lng };
+}
+
+/** The finest photo detail that fits for a track's box (full detail first), or null if too big. */
+export function trackPackZoom(b: BBox): PackZoom | null {
+  for (const z of [20, 19, 18, 17] as const) if (!estimatePack(b, z).tooWide) return z;
+  return null;
 }
