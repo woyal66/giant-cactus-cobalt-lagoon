@@ -363,9 +363,12 @@ export function AnchorPanel() {
               Clear barrier
             </Button>
           </div>
-          <Button variant="outline" size="sm" className="w-full" onClick={() => setMuted(!muted)}>
-            {muted ? "Unmute" : "Silence"}
-          </Button>
+          {/* Only while something is ringing: silencing the watch in advance left it mute all night. */}
+          {alarmOn || gpsLost ? (
+            <Button variant="outline" size="sm" className="w-full" onClick={() => setMuted(!muted)}>
+              {muted ? "Unmute" : "Silence"}
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             size="sm"

@@ -1,9 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { unlockAlarmAudio } from "@/lib/alarm";
+import { markMob } from "./mob-action";
 import { bearingDegrees, formatHeading, formatMeters, haversineMeters, msToKnots } from "@/lib/geo";
 import { formatXte, markLine, markNav, nextTurn, steerCue, steerLegIndex, type TurnAhead } from "@/lib/steer";
 import { isNativeApp } from "@/lib/native";
@@ -397,12 +396,7 @@ function BigSteer({
             type="button"
             className="h-11 rounded-full border-2 border-red-600 bg-red-600 px-4 text-t15 font-semibold text-white"
             aria-label="Man overboard"
-            onClick={() => {
-              unlockAlarmAudio();
-              const st = useHelm.getState();
-              st.setSteerBig(false);
-              if (!st.dropMob()) toast("Need a GPS fix before MOB.");
-            }}
+            onClick={() => void markMob()}
           >
             MOB
           </button>

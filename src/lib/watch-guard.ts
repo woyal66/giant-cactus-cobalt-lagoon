@@ -22,6 +22,11 @@ export type GuardInput = {
   goodFix: boolean;
   fixAt?: number;
   dragging: boolean;
+  /**
+   * The fix is precise enough to judge the swing circle. A vague fix (still "GPS alive") must
+   * neither start nor reset the drag clock: before, one vague fix restarted the 12 s count.
+   */
+  precise?: boolean;
   offTrack: boolean;
   armed: boolean;
 };
@@ -85,7 +90,7 @@ export function stepGuard(s: GuardState, e: GuardInput): { state: GuardState; al
       };
     }
     if (e.goodFix) {
-      dragSince = e.dragging ? (dragSince ?? e.now) : null;
+      if (e.precise !== false) dragSince = e.dragging ? (dragSince ?? e.now) : null;
       xteSince = e.offTrack ? (xteSince ?? e.now) : null;
       return {
         state: {
@@ -128,7 +133,7 @@ export function stepGuard(s: GuardState, e: GuardInput): { state: GuardState; al
   }
 
   if (e.goodFix) {
-    dragSince = e.dragging ? (dragSince ?? e.now) : null;
+    if (e.precise !== false) dragSince = e.dragging ? (dragSince ?? e.now) : null;
     xteSince = e.offTrack ? (xteSince ?? e.now) : null;
   }
 

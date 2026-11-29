@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
 import { Layers, LocateFixed, Navigation2, Wind as WindIcon, Settings } from "lucide-react";
 import {
   bearingDegrees,
@@ -21,6 +20,7 @@ import { windCardinal } from "@/lib/weather";
 import { unlockAlarmAudio } from "@/hooks/helm-runtime";
 import { useWx } from "@/hooks/weather";
 import { useHelm, guidePoints, useUnitsKey } from "@/store/helm";
+import { markMob } from "./mob-action";
 
 
 /** Push the chart button columns below the steering bar when it is showing. */
@@ -69,7 +69,6 @@ export function TopHud() {
   const setPanel = useHelm((s) => s.setPanel);
   const mob = useHelm((s) => s.mob);
   const panel = useHelm((s) => s.panel);
-  const dropMob = useHelm((s) => s.dropMob);
   const wx = useWx();
   const gust = wx.data?.now.gustKn ?? 0;
   const tracking = Boolean(passage && passage.waypoints.length >= 2);
@@ -164,8 +163,7 @@ export function TopHud() {
             aria-label={mob ? "Man overboard is marked" : "Man overboard"}
             onClick={() => {
               if (mob) return;
-              unlockAlarmAudio();
-              if (!dropMob()) toast("Need a GPS fix before MOB.");
+              markMob();
             }}
           >
             <span className="font-display text-t13 font-semibold leading-none">MOB</span>
