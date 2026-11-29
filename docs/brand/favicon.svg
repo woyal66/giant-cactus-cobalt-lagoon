@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="sea" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#13737A"/>
+      <stop offset="0.45" stop-color="#0B3E4B"/>
+      <stop offset="1" stop-color="#05161D"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#sea)"/>
+  
+  <g transform="translate(512 520) scale(1.28) translate(-512 -524)"><g fill="none" stroke="#F4FBFA" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="512" cy="318" r="48" stroke-width="44"/>
+    <path d="M512 366 V716" stroke-width="52"/>
+    <path d="M410 420 H614" stroke-width="50"/>
+    <path d="M338 586 C352 676 420 730 512 732 C604 730 672 676 686 586" stroke-width="52"/>
+  </g>
+  <g fill="#F4FBFA">
+    <path d="M300 612 L338 548 L386 606 Z"/>
+    <path d="M724 612 L686 548 L638 606 Z"/>
+  </g>
+</g></svg>
