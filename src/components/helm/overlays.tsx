@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { unlockAlarmAudio } from "@/lib/alarm";
 import { bearingDegrees, formatHeading, formatMeters, haversineMeters, msToKnots } from "@/lib/geo";
 import { formatXte, markLine, markNav, nextTurn, steerCue, steerLegIndex, type TurnAhead } from "@/lib/steer";
 import { isNativeApp } from "@/lib/native";
@@ -389,7 +391,23 @@ function BigSteer({
       aria-label={`Course to steer ${cts}. ${steerText}. Cross-track ${xte.value} ${xte.unit}.`}
     >
       <div className="flex w-full max-w-xl items-center justify-between gap-2">
-        <span className="font-display text-t16 font-semibold tabular-nums">{sog} kn</span>
+        <div className="flex items-center gap-2">
+          {/* MOB stays one tap away in the big view too. */}
+          <button
+            type="button"
+            className="h-11 rounded-full border-2 border-red-600 bg-red-600 px-4 text-t15 font-semibold text-white"
+            aria-label="Man overboard"
+            onClick={() => {
+              unlockAlarmAudio();
+              const st = useHelm.getState();
+              st.setSteerBig(false);
+              if (!st.dropMob()) toast("Need a GPS fix before MOB.");
+            }}
+          >
+            MOB
+          </button>
+          <span className="font-display text-t16 font-semibold tabular-nums">{sog} kn</span>
+        </div>
         <div className="flex gap-2">
           <button
             type="button"

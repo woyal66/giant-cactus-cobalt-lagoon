@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Anchor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { unlockAlarmAudio } from "@/hooks/helm-runtime";
@@ -22,7 +22,9 @@ export function ArrivalPrompt() {
   // loading a track at its far end (where "Follow reversed" is offered) doesn't say "arrived".
   const [away, setAway] = useState<string | null>(null);
   const last = passage?.waypoints[passage.waypoints.length - 1];
-  const key = passage ? `${"localId" in passage ? passage.localId : passage.title}` : null;
+  // Each follow (and each direction) is its own trip: the passage object changes on every
+  // Follow and Reverse, so key on that, not on the saved track's id.
+  const key = usePassageKey(passage);
   const distM = boat && last ? haversineMeters(boat, last) : null;
   useEffect(() => {
     if (key && distM != null && distM > ARRIVED_M * 2 && away !== key) setAway(key);
@@ -60,4 +62,16 @@ export function ArrivalPrompt() {
       </div>
     </div>
   );
+}
+
+/** A new key each time a different passage object is followed (Follow, Reverse, re-follow). */
+function usePassageKey(passage: object | null): string | null {
+  const ref = useRef<{ p: object | null; n: number }>({ p: null, n: 0 });
+  const [key, setKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (ref.current.p === passage) return;
+    ref.current = { p: passage, n: ref.current.n + 1 };
+    setKey(passage ? `follow-${ref.current.n}` : null);
+  }, [passage]);
+  return key;
 }

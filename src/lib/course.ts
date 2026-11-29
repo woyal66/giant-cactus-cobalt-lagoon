@@ -19,9 +19,11 @@ export function courseFromFixes(
   const dt = (fix.at - ref.at) / 1000;
   if (dt <= 0) return ref;
   const d = haversineMeters(ref, fix);
-  // Moved clearly more than the fix could wander: that's real way.
-  const noise = Math.max(3, (fix.accuracy != null && Number.isFinite(fix.accuracy) ? fix.accuracy : 5) * 0.6);
-  if (d >= noise) {
+  // Moved clearly more than the fix could wander (fixes jump by about their accuracy from one
+  // second to the next), over at least 2 s: that's real way, not GPS jitter.
+  const acc = fix.accuracy != null && Number.isFinite(fix.accuracy) && fix.accuracy > 0 ? fix.accuracy : 5;
+  const noise = Math.max(5, acc * 1.5);
+  if (d >= noise && dt >= 2) {
     return { lat: fix.lat, lng: fix.lng, at: fix.at, headingDeg: bearingDegrees(ref, fix), speedMs: d / dt };
   }
   // Barely moved for a while: stopped (keep the last course so the hull doesn't spin).

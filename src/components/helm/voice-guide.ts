@@ -6,6 +6,8 @@ import { newVoiceMemory, voicePrompt, type VoiceMemory } from "@/lib/voice";
 import { guidePoints, useHelm } from "@/store/helm";
 
 let busyUntil = 0;
+/** No fix for this long: say nothing rather than steer by an old position. */
+const STALE_MS = 10_000;
 
 /**
  * Say a sentence with the phone's own voice. On the phone this is the system text-to-speech
@@ -50,7 +52,9 @@ export function useVoiceGuide() {
         mem = newVoiceMemory();
       }
       const boat = s.boat;
-      if (!s.voiceOn || !s.activePassage || !boat || boat.source === "none" || s.mob || s.alarmOn || s.gpsLost) return;
+      if (!s.voiceOn || !s.activePassage || !boat || s.mob || s.alarmOn || s.gpsLost) return;
+      // Only speak from a live fix: never steer by a saved, hand-placed or stale position.
+      if ((boat.source !== "gps" && boat.source !== "demo") || Date.now() - boat.at > STALE_MS) return;
       const pts = guidePoints(s.activePassage, s.crumb, { turnDeg: s.trackTurnDeg, chordM: s.trackChordM });
       if (pts.length < 2) return;
       // At the far end of a just-loaded track the app is asking "Follow reversed?": stay quiet till answered.

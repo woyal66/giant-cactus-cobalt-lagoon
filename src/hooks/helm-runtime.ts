@@ -105,8 +105,11 @@ export function useGpsWatch() {
         at: Date.now(),
         accuracy: pos.coords.accuracy,
       });
-      const gpsHeading = Number.isFinite(pos.coords.heading) ? (pos.coords.heading as number) : null;
-      const gpsSpeed = pos.coords.speed != null && Number.isFinite(pos.coords.speed) ? pos.coords.speed : null;
+      // iPhones send -1 for "no speed / no course"; treat any negative as missing.
+      const rawHeading = pos.coords.heading;
+      const rawSpeed = pos.coords.speed;
+      const gpsHeading = rawHeading != null && Number.isFinite(rawHeading) && rawHeading >= 0 ? rawHeading : null;
+      const gpsSpeed = rawSpeed != null && Number.isFinite(rawSpeed) && rawSpeed >= 0 ? rawSpeed : null;
       // The phone's own course when it sends one (at speed); else the course from movement.
       const heading = gpsHeading ?? courseRef.headingDeg ?? s.boat?.heading ?? null;
       const fix = {

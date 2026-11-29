@@ -341,10 +341,33 @@ export async function downloadPack(
   if (est.tooWide) {
     throw new Error("Zoom in on the reef — packs cover a lagoon, not the ocean.");
   }
+  // One download at a time: a second one used to abort the first without a word.
+  if (abort && !abort.signal.aborted) {
+    throw new Error("Another offline area is still downloading. Try again when it has finished.");
+  }
   void navigator.storage?.persist?.();
-  abort?.abort();
-  abort = new AbortController();
-  const signal = abort.signal;
+  const mine = new AbortController();
+  abort = mine;
+  const signal = mine.signal;
+  try {
+    return await downloadJobs(b, est, name, onProgress, signal);
+  } finally {
+    if (abort === mine) abort = null;
+  }
+}
+
+/** True while an offline area is downloading. */
+export function packDownloading(): boolean {
+  return Boolean(abort && !abort.signal.aborted);
+}
+
+async function downloadJobs(
+  b: BBox,
+  est: PackEstimate,
+  name: string,
+  onProgress: (p: PackProgress) => void,
+  signal: AbortSignal,
+): Promise<OfflinePack> {
   const jobs: { source: OfflineSource; z: number; x: number; y: number }[] = [];
   for (const source of SOURCES) {
     for (let z = est.minZ; z <= Math.min(est.maxZ, SOURCE_MAX_Z[source]); z += 1) {
@@ -416,7 +439,6 @@ export async function downloadPack(
     savedAt: new Date().toISOString(),
   };
   await savePackMeta(pack);
-  abort = null;
   return pack;
 }
 /** The box round a track, `padM` beyond its marks each way (so the approach shows too). */

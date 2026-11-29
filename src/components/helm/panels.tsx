@@ -59,6 +59,7 @@ import { PLACE_CHIP, PLACE_KINDS } from "@/lib/place-library";
 import { AisSettings, RescueSettings, SquallSettings } from "@/components/helm/safety-settings";
 import { anchoragesOn } from "@/lib/anchorage-library";
 import { formatDepth, formatLength } from "@/lib/units";
+import { OFF_LINE_M } from "@/lib/voice";
 import { criticalAlerts, type CriticalStatus } from "@/lib/critical-alert";
 import { openLocationSettings } from "@/lib/background-gps";
 import { isFreeApp, isPreview } from "@/lib/subscription";
@@ -1034,6 +1035,7 @@ function OfflinePacks() {
 
 /** Spoken prompts: the phone says the next mark, turns and how far off the line. */
 function VoiceToggle() {
+  useUnitsKey();
   const on = useHelm((s) => s.voiceOn);
   const setOn = useHelm((s) => s.setVoiceOn);
   return (
@@ -1050,7 +1052,7 @@ function VoiceToggle() {
         {on ? "Spoken prompts on" : "Spoken prompts off"}
       </Button>
       <p className="mt-1 text-t13 leading-snug text-muted-foreground">
-        The phone's own voice says the next mark, each turn before it comes and when it's due, and when you're more than 5 m off the line. Works with no signal.
+        The phone's own voice says the next mark, each turn before it comes and when it's due, and when you're more than {formatLength(OFF_LINE_M)} off the line. Works with no signal.
       </p>
     </>
   );
@@ -1182,7 +1184,11 @@ export function SavePanel() {
       waypoints: draft,
     });
     toast(`Saved ${saved.title}`);
-    if (offline && area && navigator.onLine !== false) void saveTrackOffline(saved.waypoints, saved.title);
+    if (offline && area) {
+      if (navigator.onLine === false) {
+        toast.warning("No signal, so the offline area wasn't saved. Use Save area for offline on this track in My tracks when you have a signal.", { duration: 10_000 });
+      } else void saveTrackOffline(saved.waypoints, saved.title);
+    }
     setTitle("");
     setNotes("");
   };
@@ -1284,6 +1290,9 @@ export function NavigationPanel() {
   );
 }
 
+/** A fix younger than this is live enough to decide where to start following. */
+const LIVE_FIX_MS = 30_000;
+
 function followTrack(p: Passage | LocalDraft) {
   unlockAlarmAudio();
   const onChart = trackInView(p.waypoints, getChartBounds());
@@ -1301,7 +1310,10 @@ function followTrack(p: Passage | LocalDraft) {
   // Start from where the boat is: reversed when it's at the far end, part-way when beside the line.
   const st = useHelm.getState();
   const pts = guidePoints(p, undefined, { turnDeg: st.trackTurnDeg, chordM: st.trackChordM });
-  const start = followStart(st.boat, pts);
+  // Only a live fix counts: a saved last position or a hand-placed boat must not skip marks.
+  const live = st.boat && st.boat.source === "gps" && Date.now() - st.boat.at < LIVE_FIX_MS ? st.boat : null;
+  const start = followStart(live, pts);
+  const offered = st.activePassage;
   if (start.reverse) {
     toast("You're at the far end of this track", {
       id: "follow-start",
@@ -1311,9 +1323,11 @@ function followTrack(p: Passage | LocalDraft) {
       action: {
         label: "Follow reversed",
         onClick: () => {
+          // Only the track this was offered for: it may have been stopped or changed since.
+          if (useHelm.getState().activePassage !== offered || !offered) return;
           useHelm.getState().reverseTrack();
           const again = useHelm.getState();
-          const back = again.activePassage
+          const back = again.activePassage && again.boat?.source === "gps"
             ? followStart(again.boat, guidePoints(again.activePassage, undefined, { turnDeg: again.trackTurnDeg, chordM: again.trackChordM }))
             : null;
           if (back && back.index > 0 && !back.reverse) again.setCourseMark(back.index);
