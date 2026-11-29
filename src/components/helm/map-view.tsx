@@ -1383,6 +1383,16 @@ export function MapView() {
         // (once a second) re-centred or rotated the chart mid-pinch: the jumpy zoom.
         let pinchTouches = 0;
         let gestureUntil = 0;
+        /**
+         * A pinch or wheel zoom is the skipper looking around: stop following the boat (Centre
+         * brings it back). Underway on a track or recording, keep following at the new zoom.
+         */
+        const userZoomed = () => {
+          const st = useHelm.getState();
+          if (!st.followBoat || st.demoPlaying) return;
+          const underway = Boolean(st.activePassage) || st.drawMode === "record" || Boolean(st.mob);
+          if (!underway) st.setFollowBoat(false);
+        };
         const gesturing = () =>
           pinchTouches >= 2 ||
           Date.now() < gestureUntil ||
@@ -1756,7 +1766,9 @@ export function MapView() {
                 animate: true,
                 duration: 0.35,
               });
-            } else {
+            } else if (!s.followBoat) {
+              // Only a real stop re-arms the "zoom in to the helm view" step. A pinch pauses
+              // following for a moment; re-arming then snapped the zoom back in after every pinch.
               followArmed = false;
             }
           } else if (boatOn) {
@@ -2656,10 +2668,15 @@ export function MapView() {
         const countTouches = (ev: TouchEvent) => {
           const was = pinchTouches;
           pinchTouches = ev.touches.length;
-          if (pinchTouches >= 2) clearHold(); // a pinch is not a long-press
+          if (pinchTouches >= 2) {
+            clearHold(); // a pinch is not a long-press
+            if (was < 2) userZoomed();
+          }
           if (was >= 2 && pinchTouches < 2) gestureUntil = Date.now() + 700;
         };
         box.addEventListener("touchstart", countTouches, { passive: true });
+        const onWheel = () => userZoomed();
+        box.addEventListener("wheel", onWheel, { passive: true });
         box.addEventListener("touchend", countTouches, { passive: true });
         box.addEventListener("touchcancel", countTouches, { passive: true });
         box.addEventListener("touchstart", holdTouch, { passive: false });
@@ -2772,6 +2789,7 @@ export function MapView() {
           box.removeEventListener("pointerdown", onPointerDown);
           box.removeEventListener("pointermove", onPointerMove);
           box.removeEventListener("touchstart", countTouches);
+          box.removeEventListener("wheel", onWheel);
           box.removeEventListener("touchend", countTouches);
           box.removeEventListener("touchcancel", countTouches);
           box.removeEventListener("touchstart", holdTouch);
