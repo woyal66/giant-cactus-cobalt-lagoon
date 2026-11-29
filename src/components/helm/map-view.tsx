@@ -70,7 +70,7 @@ import { OFFICIAL_CHARTS, arcgisTileUrl } from "@/lib/official-charts";
 import { createWxLayer } from "@/components/helm/wx-layer";
 import { setViewField } from "@/lib/wx-view";
 import { createChartLayer } from "@/components/helm/chart-layer";
-import { loadViewField } from "@/lib/wx-map-data";
+import { loadViewTiles } from "@/lib/wx-map-data";
 import type { WeatherField } from "@/lib/routing/field";
 import { ATTR_BENTHIC, BENTHIC_LAYERS, BENTHIC_WMS } from "@/lib/imagery";
 
@@ -820,76 +820,78 @@ export function MapView() {
           liveRain = r;
           wxLayer.set(wxState(useHelm.getState()));
         });
-        let wxLoading = false;
-        /** The view moved (e.g. zoomed out) while a download ran: check again when it ends. */
-        let wxAgain = false;
-        let wxFieldModel = "";
+        let wxSeq = 0;
+        let wxDebounce = 0;
+        let wxRunKey = "";
         let wxProbeMarker: import("leaflet").Marker | null = null;
-        const wxCovers = (f: WeatherField | null) => {
-          if (!f || !map) return false;
-          const b = map.getBounds();
-          return (
-            f.lat0 <= b.getSouth() &&
-            f.lat0 + (f.ny - 1) * f.dLat >= b.getNorth() &&
-            f.lng0 <= b.getWest() &&
-            f.lng0 + (f.nx - 1) * f.dLng >= b.getEast()
-          );
-        };
         const keptInfo = () =>
           wxField
             ? { source: "kept" as const, fetchedAt: wxField.fetchedAt ?? null, times: wxField.times }
             : { source: "none" as const, fetchedAt: null, times: [] };
-        // A failed download (no signal, or the forecast service's per-minute limit) tries once
-        // more after half a minute, without the skipper having to pan.
+        // A failed or refused download (no signal, or the forecast service's per-minute limit)
+        // tries again after a while, without the skipper having to pan.
         let wxRetry = 0;
-        const retryWx = () => {
+        const retryWx = (ms = 30_000) => {
           window.clearTimeout(wxRetry);
-          wxRetry = window.setTimeout(() => wxLoad(), 30_000);
+          wxRetry = window.setTimeout(() => wxRun(), ms);
         };
-        const wxLoad = () => {
+        /**
+         * Weather for the whole screen on every move: kept tiles show at once, new ones are
+         * fetched and drawn as they arrive (see loadViewTiles). A newer move supersedes this one.
+         */
+        const wxRun = () => {
           const st = useHelm.getState();
           if (!map || st.wxMapLayer === "off") return;
-          if (wxLoading) {
-            wxAgain = true;
-            return;
-          }
-          if (wxCovers(wxField) && wxFieldModel === st.wxMapModel) return;
+          const seq = ++wxSeq;
           const model = st.wxMapModel;
-          wxLoading = true;
-          st.setWxMap({ wxMapInfo: { source: "loading", fetchedAt: null, times: wxField?.times ?? [] } });
           const b = map.getBounds();
-          void loadViewField({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }, model)
-            .then((r) => {
-              wxField = r?.field ?? wxField;
-              if (r) wxFieldModel = model;
-              setViewField(wxField);
+          const box = { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() };
+          const live = () => seq === wxSeq && useHelm.getState().wxMapLayer !== "off" && useHelm.getState().wxMapModel === model;
+          void loadViewTiles(
+            box,
+            model,
+            (r) => {
+              if (!live()) return;
+              if (r.field) {
+                wxField = r.field;
+                setViewField(wxField);
+                wxLayer.set(wxState(useHelm.getState()));
+              }
+              const f = r.field;
               useHelm.getState().setWxMap({
-                wxMapInfo: r
-                  ? { source: r.source, fetchedAt: r.field.fetchedAt ?? null, times: r.field.times }
-                  : keptInfo(),
+                wxMapInfo: !f
+                  ? r.source === "failed" || r.source === "busy"
+                    ? keptInfo()
+                    : { source: "loading", fetchedAt: null, times: [] }
+                  : r.source === "busy"
+                    ? { source: "busy", fetchedAt: f.fetchedAt ?? null, times: f.times }
+                    : r.missing > 0
+                      ? { source: "loading", fetchedAt: f.fetchedAt ?? null, times: f.times }
+                      : { source: r.source === "live" ? "live" : "saved", fetchedAt: f.fetchedAt ?? null, times: f.times },
               });
-              if (!r || r.source !== "live") retryWx();
+            },
+            live,
+          )
+            .then((r) => {
+              if (!live()) return;
+              if (r.source === "busy") retryWx(60_000);
+              else if (r.source !== "live") retryWx();
             })
-            // A failed download (no signal, or the forecast service's per-minute limit) must not
-            // leave the time slider with no hours: keep the forecast already on screen.
             .catch(() => {
+              if (!live()) return;
               useHelm.getState().setWxMap({ wxMapInfo: keptInfo() });
               retryWx();
-            })
-            .finally(() => {
-              wxLoading = false;
-              wxLayer.set(wxState(useHelm.getState()));
-              // Zoomed or panned past the downloaded area meanwhile: fetch the whole screen now.
-              if (wxAgain) {
-                wxAgain = false;
-                wxLoad();
-              }
             });
+        };
+        const wxLoad = () => {
+          window.clearTimeout(wxDebounce);
+          wxDebounce = window.setTimeout(wxRun, 250);
         };
         map.on("moveend", wxLoad);
         stopWx = () => {
           map?.off("moveend", wxLoad);
           window.clearTimeout(wxRetry);
+          window.clearTimeout(wxDebounce);
           wxLayer.destroy();
           wxLive.destroy();
           anchorages.destroy();
@@ -1621,7 +1623,12 @@ export function MapView() {
           aisLayer.set(s.aisTargets, s.aisSource !== "off");
           if (s.landHeights && !map.hasLayer(land)) land.addTo(map);
           else if (!s.landHeights && map.hasLayer(land)) map.removeLayer(land);
-          if (s.wxMapLayer !== "off") wxLoad();
+          // A new layer being opened, or a new model: fetch for the view (moves fetch on moveend).
+          const wxKey = s.wxMapLayer === "off" ? "" : s.wxMapModel;
+          if (wxKey !== wxRunKey) {
+            wxRunKey = wxKey;
+            if (wxKey) wxLoad();
+          }
           wxLive.set(s.wxMapLayer, s.wxMapLayer === "off" ? null : s.wxLiveAt);
           wxLayer.set(wxState(s));
           // The tapped weather spot: a draggable pin, only while the weather map is on.

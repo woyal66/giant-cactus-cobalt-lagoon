@@ -375,7 +375,7 @@ export type HelmState = {
   wxMapModel: string;
   wxMapAt: number;
   wxMapPlaying: boolean;
-  wxMapInfo: { source: "live" | "saved" | "passage" | "none" | "loading" | "kept"; fetchedAt: number | null; times: number[] } | null;
+  wxMapInfo: { source: "live" | "saved" | "passage" | "none" | "loading" | "kept" | "busy"; fetchedAt: number | null; times: number[] } | null;
   /** Weather map: the point tapped for a readout (Windy-style), not saved. */
   wxProbe: LatLng | null;
   /**
