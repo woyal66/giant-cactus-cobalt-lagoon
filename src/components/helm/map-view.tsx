@@ -821,6 +821,8 @@ export function MapView() {
           wxLayer.set(wxState(useHelm.getState()));
         });
         let wxLoading = false;
+        /** The view moved (e.g. zoomed out) while a download ran: check again when it ends. */
+        let wxAgain = false;
         let wxFieldModel = "";
         let wxProbeMarker: import("leaflet").Marker | null = null;
         const wxCovers = (f: WeatherField | null) => {
@@ -846,7 +848,12 @@ export function MapView() {
         };
         const wxLoad = () => {
           const st = useHelm.getState();
-          if (!map || st.wxMapLayer === "off" || wxLoading || (wxCovers(wxField) && wxFieldModel === st.wxMapModel)) return;
+          if (!map || st.wxMapLayer === "off") return;
+          if (wxLoading) {
+            wxAgain = true;
+            return;
+          }
+          if (wxCovers(wxField) && wxFieldModel === st.wxMapModel) return;
           const model = st.wxMapModel;
           wxLoading = true;
           st.setWxMap({ wxMapInfo: { source: "loading", fetchedAt: null, times: wxField?.times ?? [] } });
@@ -872,6 +879,11 @@ export function MapView() {
             .finally(() => {
               wxLoading = false;
               wxLayer.set(wxState(useHelm.getState()));
+              // Zoomed or panned past the downloaded area meanwhile: fetch the whole screen now.
+              if (wxAgain) {
+                wxAgain = false;
+                wxLoad();
+              }
             });
         };
         map.on("moveend", wxLoad);
