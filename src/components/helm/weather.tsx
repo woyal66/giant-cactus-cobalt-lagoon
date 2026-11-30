@@ -48,6 +48,8 @@ import { chartedDepthNeededM } from "@/lib/boat";
 import { useHelm, useUnitsKey } from "@/store/helm";
 import { formatDepth, getUnits } from "@/lib/units";
 import { MoonCard } from "@/components/helm/moon-card";
+import { FishingView } from "@/components/helm/fishing-view";
+import { fishingDays, nextGoodWindow, windowWhy } from "@/lib/fishing";
 
 
 function WindArrow({ deg, className }: { deg: number; className?: string }) {
@@ -186,7 +188,9 @@ export function WeatherPanel() {
   const spot = useSpotWx(pin?.lat ?? null, pin?.lng ?? null);
   const wx = pin ? spot : boatWx;
   const [full, setFull] = useState(false);
-  const wxView = useHelm((s) => s.wxView);
+  const wxView0 = useHelm((s) => s.wxView);
+  const fishingOn = useHelm((s) => s.fishingOn);
+  const wxView = wxView0 === "fishing" && !fishingOn ? "forecast" : wxView0;
   if (panel !== "weather") return null;
   const data = wx.data;
   const measureHead = (el: HTMLDivElement | null) => {
@@ -252,11 +256,12 @@ export function WeatherPanel() {
             </Button>
           </div>
         </div>
-        <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-background p-1" role="tablist" aria-label="Weather view">
+        <div className={`mt-1.5 grid gap-1 rounded-lg bg-background p-1 ${fishingOn ? "grid-cols-4" : "grid-cols-3"}`} role="tablist" aria-label="Weather view">
           {(
             [
-              ["forecast", "Forecast here"],
+              ["forecast", "Forecast"],
               ["compare", "Compare"],
+              ...(fishingOn ? ([["fishing", "Fishing"]] as const) : []),
             ] as const
           ).map(([id, t]) => (
             <button
@@ -281,7 +286,7 @@ export function WeatherPanel() {
               st.setWxMap({ wxMapLayer: "wind", wxMapAt: Date.now() });
             }}
           >
-            Weather map
+            {fishingOn ? "Map" : "Weather map"}
           </button>
         </div>
       </div>
@@ -299,6 +304,8 @@ export function WeatherPanel() {
         ) : null}
         {data && wxView === "compare" ? (
           <CompareView data={data} lat={pin?.lat ?? boat?.lat ?? data.lat} lng={pin?.lng ?? boat?.lng ?? data.lng} />
+        ) : data && wxView === "fishing" ? (
+          <FishingView data={data} lat={pin?.lat ?? data.lat} lng={pin?.lng ?? data.lng} />
         ) : data ? (
           <WxBody data={data} horizonH={horizonH} onHorizon={setHorizon} />
         ) : null}
@@ -1855,7 +1862,39 @@ export function AnchorWxCard() {
       >
         Full forecast
       </Button>
+      <AnchorFishingLine data={data} />
     </div>
+  );
+}
+
+/** At anchor: the next good time to fish from the boat (tide turn, first or last light). */
+function AnchorFishingLine({ data }: { data: WxForecast }) {
+  const on = useHelm((s) => s.fishingOn);
+  const at = useHelm((s) => s.anchor);
+  if (!on || !at) return null;
+  const days = fishingDays({
+    lat: at.lat,
+    lng: at.lng,
+    from: Date.now(),
+    days: 2,
+    turns: data.sea?.tideTurns ?? [],
+    wind: data.hours.map((h) => ({ at: h.at, windKn: h.windKn, gustKn: h.gustKn })),
+    waves: data.sea?.waveHours ?? [],
+  });
+  const w = nextGoodWindow(days, Date.now());
+  if (!w) return null;
+  const t = (x: number) => new Date(x).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return (
+    <button
+      type="button"
+      className="mt-1.5 w-full rounded-md border border-border px-2.5 py-1.5 text-left text-t13 leading-snug"
+      onClick={() => {
+        useHelm.setState({ wxView: "fishing" });
+        useHelm.getState().setPanel("weather");
+      }}
+    >
+      <span className="font-semibold">Fishing from the boat:</span> {w.start <= Date.now() ? "now" : t(w.start)} – {t(w.end)}, {windowWhy(w)}.
+    </button>
   );
 }
 

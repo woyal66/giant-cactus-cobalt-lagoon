@@ -6,6 +6,8 @@ import { reefLight } from "@/lib/rain";
 import SunCalc from "suncalc";
 import { formatDepth } from "@/lib/units";
 import type { LatLng } from "@/lib/geo";
+import { arrivalFishingLine, fishingDays } from "@/lib/fishing";
+import { useHelm } from "@/store/helm";
 
 const H = 3_600_000;
 
@@ -37,6 +39,7 @@ export function ArrivalCard({ finish, eta, shelter }: { finish: LatLng; eta: num
     staleTime: 30 * 60_000,
     retry: 1,
   });
+  const fishingOn = useHelm((s) => s.fishingOn);
   const sun = sunRiseSet(finish.lat, finish.lng, eta);
   const moon = moonInfo(finish.lat, finish.lng, eta);
   const data = wx.data;
@@ -47,6 +50,22 @@ export function ArrivalCard({ finish, eta, shelter }: { finish: LatLng; eta: num
   const exposedHours = shelter ? night.filter((h) => !shelter[sector(h.dirDeg)] && h.windKn >= 12) : [];
   const turns = data?.sea?.tideTurns?.filter((t) => t.at >= eta - H).slice(0, 2) ?? [];
   const sunsetGap = sun ? (sun.set - eta) / 60_000 : null;
+  // Is the ETA a good time to fish there (tide turn, first or last light)?
+  const fishing =
+    fishingOn && data
+      ? arrivalFishingLine(
+          fishingDays({
+            lat: finish.lat,
+            lng: finish.lng,
+            from: eta - 2 * H,
+            days: 2,
+            turns: data.sea?.tideTurns ?? [],
+            wind: data.hours.map((h) => ({ at: h.at, windKn: h.windKn, gustKn: h.gustKn })),
+            waves: data.sea?.waveHours ?? [],
+          }),
+          eta,
+        )
+      : null;
   // Reading the reef: low cloud and a low sun both hide bommies.
   const light = at
     ? reefLight({
@@ -74,6 +93,7 @@ export function ArrivalCard({ finish, eta, shelter }: { finish: LatLng; eta: num
           Reef light: {light.text}
         </p>
       ) : null}
+      {fishing ? <p className="mt-0.5">{fishing}</p> : null}
       {worst ? (
         <p className="mt-0.5">
           Overnight: up to <b>{Math.round(worst.gustKn ?? worst.windKn)} kn {windCardinal(worst.dirDeg)}</b> around{" "}

@@ -300,7 +300,9 @@ export type HelmState = {
   aisStatus: { state: "off" | "connecting" | "live" | "error"; note: string | null; at: number };
   aisCard: string | null;
   /** Weather panel tab (not saved), and Compare's hidden / pinned models (saved). */
-  wxView: "forecast" | "compare";
+  wxView: "forecast" | "compare" | "fishing";
+  /** Fishing times in Weather, the pin card, arrivals and at anchor (off hides them all). */
+  fishingOn: boolean;
   compareHidden: string[];
   comparePinned: string | null;
   /** Marine rescue log on / log off: the skipper's base and whether to remind them. */
@@ -649,6 +651,7 @@ function persistSig(state: Record<string, unknown>): string {
     persistId(state.trips),
     state.usePace,
     state.keepScreenOn,
+    state.fishingOn,
     state.mySharedAnchorages,
     state.places,
     state.placeKinds,
@@ -1027,6 +1030,7 @@ export const useHelm = create<HelmState & HelmActions>()(
       anchorageCard: null,
       rescue: { on: true, name: "", vhf: "", phone: "", returnBy: null },
       wxView: "forecast",
+      fishingOn: true,
       compareHidden: [],
       comparePinned: null,
       aisSource: "off",
@@ -1925,6 +1929,7 @@ export const useHelm = create<HelmState & HelmActions>()(
         trips: s.trips,
         usePace: s.usePace,
         keepScreenOn: s.keepScreenOn,
+        fishingOn: s.fishingOn,
         mySharedAnchorages: s.mySharedAnchorages,
         places: s.places,
         placeKinds: s.placeKinds,
@@ -2043,6 +2048,7 @@ export const useHelm = create<HelmState & HelmActions>()(
             : current.trips,
           usePace: p.usePace === true,
           keepScreenOn: p.keepScreenOn !== false,
+          fishingOn: p.fishingOn !== false,
           places: p.places !== false,
           compareHidden: Array.isArray(p.compareHidden) ? (p.compareHidden as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 12) : current.compareHidden,
           comparePinned: typeof p.comparePinned === "string" ? p.comparePinned : null,

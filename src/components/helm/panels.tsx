@@ -641,7 +641,7 @@ export function LayersPanel() {
 }
 
 const SETTINGS_SECTIONS = [
-  { id: "display", title: "Look and text", words: "look night red dark sun sunlight bright contrast punch text size font bigger larger auto screen awake on battery sleep" },
+  { id: "display", title: "Look and text", words: "look night red dark sun sunlight bright contrast punch text size font bigger larger auto screen awake on battery sleep fishing fish tide bite" },
   { id: "units", title: "Units", words: "units feet foot metres meters fathoms depth length distance" },
   { id: "steer", title: "Steering and tracks", words: "steer steering track ear guide sound turn record recording yellow line trail crumb reverse corner" },
   { id: "boat", title: "Boat and GPS", words: "boat hull length draft beam bow gps place position manual" },
@@ -666,6 +666,7 @@ export function SettingsPanel() {
   const setTapMode = useHelm((s) => s.setTapMode);
   const setPanel = useHelm((s) => s.setPanel);
   const keepScreenOn = useHelm((s) => s.keepScreenOn);
+  const fishingOn = useHelm((s) => s.fishingOn);
   const [q, setQ] = useState("");
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const show = (id: (typeof SETTINGS_SECTIONS)[number]["id"]) => {
@@ -736,6 +737,11 @@ export function SettingsPanel() {
               label="Keep the screen on while following or recording a route"
               on={keepScreenOn}
               onChange={(v) => useHelm.setState({ keepScreenOn: v })}
+            />
+            <ToggleRow
+              label="Fishing times (tide turns, first and last light) in Weather, arrivals and at anchor"
+              on={fishingOn}
+              onChange={(v) => useHelm.setState({ fishingOn: v })}
             />
           </div>
         </>

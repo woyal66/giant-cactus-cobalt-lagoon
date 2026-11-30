@@ -28,6 +28,7 @@ export const BACKUP_SETTING_KEYS = [
   "steerSense",
   "xteAlarmM",
   "steerEar",
+  "fishingOn",
   "voiceOn",
   "steerBig",
   "trackTurnDeg",
