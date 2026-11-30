@@ -161,6 +161,12 @@ export function BarCard() {
           A guide from the tide, forecast swell and wind, not a judgement that the bar is safe. Bars shift and every bar is
           different: watch it before you cross, ask local marine rescue, and if in doubt, don't go out.
         </p>
+        <p className="mt-1 text-t11 leading-snug text-muted-foreground">
+          {bar.state === "NSW"
+            ? "Bar position: Maritime NSW Coastal Bar data, © Transport for NSW, CC BY."
+            : "Bar list: Transport Operations (Marine Safety) Regulation 2016, Schedule 1. Wave buoys: © State of Queensland, CC BY 4.0."}{" "}
+          Tide and swell: EOT20 / BOM and Open-Meteo.
+        </p>
       </div>
     </div>
   );
