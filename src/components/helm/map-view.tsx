@@ -63,6 +63,7 @@ import type { RainNow } from "@/components/helm/rain-now";
 import { radarAvailable } from "@/lib/radar";
 import { createDepthLayer, type DepthLook } from "@/components/helm/depth-layer";
 import { createAnchorageLayer } from "@/components/helm/anchorage-layer";
+import { createBarsLayer } from "@/components/helm/bars-layer";
 import { createLandLayer } from "@/components/helm/land-layer";
 import { speedColor } from "@/lib/trip";
 import { createHazardLayer } from "@/components/helm/hazard-layer";
@@ -727,6 +728,7 @@ export function MapView() {
         const reefs = createHazardLayer(L, MAX_ZOOM);
         // Other skippers' shared anchorages (online library), once zoomed in.
         const anchorages = createAnchorageLayer(L, map);
+        const barsLayer = createBarsLayer(L, map);
         const placesLayer = createPlacesLayer(L, map);
         const aisLayer = createAisLayer(L, map);
         const onPlaceShared = (e: Event) => placesLayer.add((e as CustomEvent).detail);
@@ -895,6 +897,7 @@ export function MapView() {
           wxLayer.destroy();
           wxLive.destroy();
           anchorages.destroy();
+          barsLayer.destroy();
           placesLayer.destroy();
           aisLayer.destroy();
           window.removeEventListener("helm:place-shared", onPlaceShared);
@@ -1629,6 +1632,7 @@ export function MapView() {
           }
           radar.set(s.radar && radarAvailable());
           anchorages.set(s.places && s.sharedAnchorages);
+          barsLayer.set(s.barsOn);
           placesLayer.set(s.places, s.placeKinds.join(","));
           aisLayer.set(s.aisTargets, s.aisSource !== "off");
           if (s.landHeights && !map.hasLayer(land)) land.addTo(map);

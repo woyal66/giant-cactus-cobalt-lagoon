@@ -303,6 +303,12 @@ export type HelmState = {
   wxView: "forecast" | "compare" | "fishing";
   /** Fishing times in Weather, the pin card, arrivals and at anchor (off hides them all). */
   fishingOn: boolean;
+  /** Coastal bars on the chart (Map → On the map). */
+  barsOn: boolean;
+  /** The bar card open (bar id), or null. */
+  barCard: string | null;
+  /** Bar reports this phone shared, with the secret to remove them. */
+  myBarReports: Array<{ id: string; secret: string; barId: string }>;
   compareHidden: string[];
   comparePinned: string | null;
   /** Marine rescue log on / log off: the skipper's base and whether to remind them. */
@@ -652,6 +658,8 @@ function persistSig(state: Record<string, unknown>): string {
     state.usePace,
     state.keepScreenOn,
     state.fishingOn,
+    state.barsOn,
+    persistId(state.myBarReports),
     state.mySharedAnchorages,
     state.places,
     state.placeKinds,
@@ -1031,6 +1039,9 @@ export const useHelm = create<HelmState & HelmActions>()(
       rescue: { on: true, name: "", vhf: "", phone: "", returnBy: null },
       wxView: "forecast",
       fishingOn: true,
+      barsOn: true,
+      barCard: null,
+      myBarReports: [],
       compareHidden: [],
       comparePinned: null,
       aisSource: "off",
@@ -1930,6 +1941,8 @@ export const useHelm = create<HelmState & HelmActions>()(
         usePace: s.usePace,
         keepScreenOn: s.keepScreenOn,
         fishingOn: s.fishingOn,
+        barsOn: s.barsOn,
+        myBarReports: s.myBarReports,
         mySharedAnchorages: s.mySharedAnchorages,
         places: s.places,
         placeKinds: s.placeKinds,
@@ -2049,6 +2062,13 @@ export const useHelm = create<HelmState & HelmActions>()(
           usePace: p.usePace === true,
           keepScreenOn: p.keepScreenOn !== false,
           fishingOn: p.fishingOn !== false,
+          barsOn: p.barsOn !== false,
+          myBarReports: Array.isArray(p.myBarReports)
+            ? (p.myBarReports as Array<{ id?: unknown; secret?: unknown; barId?: unknown }>)
+                .filter((x) => x && typeof x.id === "string" && typeof x.secret === "string" && typeof x.barId === "string")
+                .map((x) => ({ id: x.id as string, secret: x.secret as string, barId: x.barId as string }))
+                .slice(0, 100)
+            : [],
           places: p.places !== false,
           compareHidden: Array.isArray(p.compareHidden) ? (p.compareHidden as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 12) : current.compareHidden,
           comparePinned: typeof p.comparePinned === "string" ? p.comparePinned : null,

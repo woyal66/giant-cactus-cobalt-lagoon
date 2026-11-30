@@ -204,3 +204,56 @@ The script reads each feature's point (or polygon centre) and its name, and writ
   Authentication → Rate limits or pause the `share_track` grant.
 - Library tracks are other people's recordings. The app labels them as unchecked and
   never follows one without the skipper choosing it.
+
+## Bar reports (same project)
+
+Run this as well. It adds the short skipper reports on coastal bars ("crossed at 6 am, 1 m,
+clean"). The app shows the last 3 days; three flags hide one.
+
+```sql
+create table public.bar_reports (
+  id uuid primary key default gen_random_uuid(),
+  bar_id text not null check (char_length(bar_id) between 3 and 80),
+  condition text not null check (condition in ('calm','ok','rough','dangerous')),
+  swell_m real check (swell_m is null or (swell_m >= 0 and swell_m < 15)),
+  comment text not null default '' check (char_length(comment) <= 200),
+  crossed_at timestamptz not null default now(),
+  secret_hash text not null,
+  reports int not null default 0,
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index bar_reports_bar on public.bar_reports (bar_id, crossed_at desc);
+
+alter table public.bar_reports enable row level security;
+create policy "read visible" on public.bar_reports for select using (not hidden);
+revoke insert, update, delete on public.bar_reports from anon, authenticated;
+revoke select (secret_hash) on public.bar_reports from anon, authenticated;
+
+create or replace function public.share_bar_report(
+  p_bar_id text, p_condition text, p_swell_m real, p_comment text, p_crossed_at timestamptz, p_secret text
+) returns uuid language plpgsql security definer set search_path = public as $$
+declare new_id uuid;
+begin
+  if char_length(p_secret) < 24 then raise exception 'bad secret'; end if;
+  -- A crossing time in the future or more than a day ago is set to now.
+  insert into bar_reports (bar_id, condition, swell_m, comment, crossed_at, secret_hash)
+  values (p_bar_id, p_condition, p_swell_m, left(coalesce(p_comment, ''), 200),
+          case when p_crossed_at between now() - interval '1 day' and now() + interval '5 minutes' then p_crossed_at else now() end,
+          encode(digest(p_secret, 'sha256'), 'hex'))
+  returning id into new_id;
+  return new_id;
+end $$;
+
+create or replace function public.remove_bar_report(p_id uuid, p_secret text)
+returns void language sql security definer set search_path = public as $$
+  delete from bar_reports where id = p_id and secret_hash = encode(digest(p_secret, 'sha256'), 'hex');
+$$;
+
+create or replace function public.report_bar_report(p_id uuid)
+returns void language sql security definer set search_path = public as $$
+  update bar_reports set reports = reports + 1, hidden = (reports + 1 >= 3) where id = p_id;
+$$;
+
+grant execute on function public.share_bar_report, public.remove_bar_report, public.report_bar_report to anon;
+```

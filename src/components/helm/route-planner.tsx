@@ -1,3 +1,4 @@
+import { BarCheck } from "@/components/helm/bar-check";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -595,6 +596,7 @@ function PickedActions({ picked, ctx, shelter }: { picked: Choice; ctx: PlanCont
       <div className="mt-2" />
       <ShallowCheck points={r.points} />
       <HazardCheck points={r.points} />
+      <BarCheck points={r.points} />
       {r.warnings.length ? (
         <ul className="mb-2 list-disc space-y-0.5 pl-4 text-t14 leading-snug text-amber-300">
           {r.warnings.map((w) => (
