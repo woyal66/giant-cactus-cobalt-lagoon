@@ -21,13 +21,16 @@ export function Privacy() {
             Wind, waves, currents and tides are requested from Open-Meteo and the Bureau of
             Meteorology for the place you are looking at or planning a passage to. Maps come from the
             providers named in the chart menu (satellite photos), OpenFreeMap (the Chart map), AWS
-            Terrain Tiles and this app&apos;s own website (seabed depth and tide tables), NOAA (official US charts, if you turn them on) and, if you turn them on, RainViewer and, in US waters, NOAA (rain radar) and NASA GIBS (satellite cloud pictures). These requests
+            Terrain Tiles and this app&apos;s own website (seabed depth and tide tables), NOAA (official US charts, if you turn them on) and, if you turn them on, RainViewer and, in US waters, NOAA (rain radar) and NASA GIBS (satellite cloud pictures). For Queensland coastal bars the app downloads the
+            Queensland Government&apos;s wave buoy readings, which carries nothing about you. Spoken
+            steering prompts use the phone&apos;s own text-to-speech voice. These requests
             carry the area being shown, not who you are, and are not used to build a profile.
           </p>
           <p>
-            Tracks and boat settings are saved on this phone. While an anchor watch or track is
-            running, the phone app keeps reading your location with the screen locked so the
-            alarm can sound. It stops when you lift the anchor or end the track. Swiping the app
+            Tracks and boat settings are saved on this phone. While an anchor watch is set, a track is
+            recorded or a route is followed, the phone app keeps reading your location with the
+            screen locked so the alarm and steering cues keep working. It stops when you lift the
+            anchor, end the track or stop following. Swiping the app
             closed also stops the watch.
           </p>
           <p>
@@ -42,7 +45,9 @@ export function Privacy() {
             radio channel, phone and note), it is published for other users to find.
             For a track that is its points, name, location label and comment. Your name and contact
             details are not sent. Shared tracks are stored with Supabase, and only the phone that
-            shared a track can remove it. Nothing is shared unless you tap Share.
+            shared a track can remove it. A coastal bar report (which bar, its condition, an optional
+            swell height and comment, and the time) is published the same way for 3 days. Nothing is
+            shared unless you tap Share. Other users can flag shared items as wrong; three flags hide one.
           </p>
           <p>
             AIS is off unless you turn it on. Online AIS sends aisstream.io your own key and an area of
