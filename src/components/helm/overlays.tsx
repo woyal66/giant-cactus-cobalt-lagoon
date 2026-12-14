@@ -400,19 +400,19 @@ function BigSteer({
           >
             MOB
           </button>
-          <span className="font-display text-t16 font-semibold tabular-nums">{sog} kn</span>
+          <span className="whitespace-nowrap font-display text-t16 font-semibold tabular-nums">{sog} kn</span>
         </div>
         <div className="flex gap-2">
           <button
             type="button"
-            className="h-11 rounded-full border-2 px-4 text-t15 font-semibold"
+            className="h-11 whitespace-nowrap rounded-full border-2 px-3.5 text-t15 font-semibold"
             style={{ borderColor: fg }}
             aria-pressed={voiceOn}
             onClick={() => useHelm.getState().setVoiceOn(!voiceOn)}
           >
             {voiceOn ? "Voice on" : "Voice off"}
           </button>
-          <button type="button" className="h-11 rounded-full border-2 px-4 text-t15 font-semibold" style={{ borderColor: fg }} onClick={close}>
+          <button type="button" className="h-11 whitespace-nowrap rounded-full border-2 px-3.5 text-t15 font-semibold" style={{ borderColor: fg }} onClick={close}>
             Chart
           </button>
         </div>

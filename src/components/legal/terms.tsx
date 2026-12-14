@@ -57,6 +57,11 @@ export function Terms() {
             User License Agreement.
           </p>
 
+          <h2 className="font-display pt-2 text-base font-semibold text-foreground">Sharing</h2>
+          <p>
+            Sharing tracks, anchorages, places and bar reports is optional. What you share is public: share only what you saw yourself and believe to be accurate, and nothing that is offensive, abusive, misleading, unlawful, an advertisement or someone else&apos;s private information. Shared items are other skippers&apos; notes, not checked by us: never rely on them alone. Anyone can flag an item as wrong; items flagged three times are hidden, and we may remove anything that breaks these rules. Contact us to report something that needs removing quickly.
+          </p>
+
           <h2 className="font-display pt-2 text-base font-semibold text-foreground">
             Limitation of liability
           </h2>

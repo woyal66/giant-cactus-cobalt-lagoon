@@ -1,205 +1,217 @@
 # Putting Anchor Mate on Google Play
 
-Everything to copy and paste is in this file. Images are in this folder.
-Do the steps in order. Things only you can do are marked **You**.
+Everything to copy and paste is in this file; images are in this folder. Things only you can do
+are marked **You** (Google requires the account owner to do them).
+
+## Where things stand (14 December 2026)
+
+| | Status |
+| --- | --- |
+| Signed upload file (`.aab`) | **Ready.** GitHub → Actions → *Android release build*, run #35 (version 1.0.0, build 35, from `main` on 14 Dec 2026), artifact `anchor-mate-1.0.0-35`. Signed with your upload key (the signing secrets are set). |
+| Android target | Android 16 (API 36), min Android 7 (API 24): meets Google Play's target level rule. |
+| Privacy policy page | **Live:** <https://woyal66.github.io/giant-cactus-cobalt-lagoon/privacy.html> (updated 14 Dec for bar reports, wave buoys and route following). |
+| Terms of use | Live: <https://woyal66.github.io/giant-cactus-cobalt-lagoon/terms.html> (now with rules for shared content, which Google requires for apps where users share content). |
+| App icon 512 × 512 | `icon-512.png` |
+| Feature graphic 1024 × 500 | `feature-graphic-1024x500.png` |
+| Phone screenshots (8, 1080 × 1920) | `screenshots/01…08` (real Queensland aerial and Sentinel-2 photos and real tides; the wind and wave numbers are a sample forecast) |
+| Store listing text, App content answers | Below, ready to paste |
+| Play Console account, fee, identity check, declarations, testers, submit | **You** (steps 1 and 3–6) |
+
+> **Check your contact email.** The privacy page and the terms show `podbrew.pro@google.com`,
+> but the terms' link sends to `podbrew.pro@gmail.com`. One of them is a typo: fix it in
+> `site/privacy.html`, `site/terms.html` (and anywhere else it appears) before you submit —
+> Google writes to this address and users see it on the store.
 
 ---
 
 ## Step 1 — Google Play developer account (**You**, about 1 hour plus Google's checks)
 
 1. Go to <https://play.google.com/console/signup> and sign up as an **individual**.
-2. Pay the one-off US$25 fee.
+2. Pay the one-off US$25 fee and accept the Developer Distribution Agreement.
 3. Verify your identity (Google asks for ID) and a phone number. This can take a few days.
 
-> **Important for new personal accounts:** before the app can go public, Google requires a
-> **closed test with at least 12 testers who stay opted in for 14 days in a row**. Line up
-> 12 or more boating friends with Android phones (each needs a Gmail address). Step 7.
+> **New personal accounts must run a closed test first:** at least **12 testers who stay
+> opted in for 14 days in a row** before you can apply for production. Line up 12 or more
+> boating friends with Android phones (each needs a Google account). Step 5.
 
-## Step 2 — Map key (**You**, 15 minutes) — needed for satellite photos
+## Step 2 — Satellite photos (already working; a key is optional)
 
-The store build only shows map sources the app is allowed to use. Without a key the
-satellite photo is blank (the Chart map, weather, depth and alarms still work).
+The store build shows only photo sources it is licensed to use. Without any key it uses the free
+government aerial photos (sharp, for Queensland, NSW, New Zealand and the USA) and the Sentinel-2
+2016 mosaic everywhere else. That's enough to launch.
 
-Free option: create an **ArcGIS Location Platform** account at
-<https://location.arcgis.com/sign-up/> → create an **API key** with *Basemaps* access →
-copy the key. (MapTiler is the alternative: <https://cloud.maptiler.com>, free plan,
-copy the key.)
+Optional, for sharper photos outside those areas: an ArcGIS Location Platform key
+(<https://location.arcgis.com/sign-up/>, *Basemaps* access) or a MapTiler key
+(<https://cloud.maptiler.com>), added as the GitHub secret `VITE_ESRI_KEY` or `VITE_MAPTILER_KEY`,
+then run the build again.
 
-You'll paste it into GitHub in Step 4 as `VITE_ESRI_KEY` (or `VITE_MAPTILER_KEY`).
+## Step 3 — Create the app in Play Console (**You**)
 
-## Step 3 — Upload key (**You**, 10 minutes, once)
+**Create app** → App name *Anchor Mate* → Default language *English (Australia)* → App →
+**Free** → tick the declarations (developer programme policies, US export laws) → Create.
 
-This is the file that proves updates come from you. Make it on any computer with Java
-(or Android Studio: *Build → Generate Signed Bundle → Create new…*). In a terminal:
+### Main store listing (Grow users → Store presence → Main store listing)
 
-```bash
-keytool -genkey -v -keystore anchormate-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-```
-
-Choose a strong password and write it down. **Keep the `.jks` file and password safe and
-backed up** (not in the code). Google's *Play App Signing* holds the real app key, so if this
-upload key is ever lost, Google can reset it — but that takes time.
-
-Turn the file into text for GitHub:
-
-```bash
-base64 -w0 anchormate-upload.jks > anchormate-upload.txt
-```
-
-(On a Mac: `base64 -i anchormate-upload.jks -o anchormate-upload.txt`.)
-
-## Step 4 — Secrets in GitHub (**You**, 5 minutes)
-
-Repository → **Settings → Secrets and variables → Actions → New repository secret**. Add:
-
-| Name | Value |
-| --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | the whole contents of `anchormate-upload.txt` |
-| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
-| `ANDROID_KEY_ALIAS` | `upload` |
-| `ANDROID_KEY_PASSWORD` | the key password (same as above unless you chose another) |
-| `VITE_ESRI_KEY` (or `VITE_MAPTILER_KEY`) | the map key from Step 2 |
-
-## Step 5 — Build the upload file (**You** click, GitHub builds, about 10 minutes)
-
-The `.github/workflows` files must be on the repository's default branch for the
-**Run workflow** button to appear, so first merge this work into `main`.
-
-Repository → **Actions → Android release build → Run workflow** → version `1.0.0` → Run.
-When it finishes (green tick), open the run, and under **Artifacts** download
-`anchor-mate-1.0.0-…`. Inside is `app-release.aab` — that's what you upload to Google.
-
-Each later update: run it again with a higher version (1.0.1, 1.1.0 …). The build number
-goes up by itself.
-
-## Step 6 — Privacy policy page (**You**, 5 minutes)
-
-Google needs a public web link to the privacy policy.
-
-1. Edit `site/privacy.html` and `site/terms.html`: replace `CONTACT_EMAIL` with your
-   support email (a new Gmail just for the app is fine).
-2. Repository → **Settings → Pages → Source: GitHub Actions**.
-3. **Actions → Publish privacy and terms pages → Run workflow.**
-4. Your link is `https://woyal66.github.io/AnchorMate/privacy.html`.
-
-(GitHub Pages needs the repository to be **public**, or a paid GitHub plan. If you'd rather
-keep the code private, paste the text of `site/privacy.html` into a free Google Site and use
-that link instead.)
-
-## Step 7 — Create the app in Play Console (**You**, about 2 hours the first time)
-
-**Create app** → name *Anchor Mate* → App → **Free** → accept the declarations.
-
-### Main store listing (Grow → Store presence → Main store listing)
-
-- **App name:** Anchor Mate
-- **Short description (80 max):**
-  `Anchor drag alarm, satellite reef charts, offline maps and passage weather.`
-- **Full description:** (copy below)
+- **App name (30 max):** `Anchor Mate`
+- **Short description (80 max, this is 78):**
+  `Anchor drag alarm, reef track guide, bar crossings, fishing times and weather.`
+- **Full description:** copy the block below (about 2,400 characters of the 4,000 allowed).
 - **App icon:** `icon-512.png`
 - **Feature graphic:** `feature-graphic-1024x500.png`
-- **Phone screenshots:** at least 2 (up to 8), taken on your phone: the chart with an anchor
-  watch, the forecast, the weather layer, the passage planner, the Chart map, the MOB screen.
-  (Press power + volume down to take a screenshot.)
-- **Category:** Maps & Navigation. **Tags:** Boating, Navigation, Weather.
-- **Contact email:** your support email. **Website:** your site link (optional).
+- **Phone screenshots:** `screenshots/01-anchor-watch.png` … `08-map-menu.png` (all 8, in order).
+  Tablet screenshots are optional; skip them for now.
+- **App category:** Maps & Navigation. **Tags:** Boating, Navigation, Weather (pick what's offered).
+- **Contact details:** your support email (see the email note above). Website (optional):
+  `https://woyal66.github.io/giant-cactus-cobalt-lagoon/`
 
 Full description:
 
 ```
-Anchor Mate keeps watch while you sleep and helps you find your way into the reef.
+Anchor Mate keeps watch while you sleep and guides you into the reef.
 
 ANCHOR WATCH
 • Set the anchor and swing circle on a satellite photo, or draw your own boundary.
 • Loud drag alarm that keeps watching with the screen locked.
 • GPS-lost alarm, so a dead fix never fails silently.
+• Swing trail, time on watch, wind and next tide at a glance.
 • Second-phone alarm: pair another phone to get the alarm in the cabin or ashore.
 
 REEF PILOTAGE
-• Sharp satellite photos, with a quick compare between photo sources.
-• Plan a safe track into a lagoon by tapping waypoints, then follow it with turn-by-turn calls
-  ("In 40 m turn 90° starboard") and cross-track.
-• Record your way in and reverse it to get back out on the same water.
-• Reef outlines and Great Barrier Reef marine park zones.
-• Approximate seabed depth, with a "too shallow for my keel at this tide" view.
-• 3D reef view to see channels and drop-offs.
+• Sharp government aerial photos (Queensland, NSW) and Sentinel-2 everywhere else.
+• Draw a safe track into a lagoon, save it with the area for offline, then follow it:
+  the next mark, turns called before they come, and distance off the line.
+• Spoken prompts with the phone's own voice, and a big steering view for bright sun.
+• Start from where you are: follow a track reversed to leave the anchorage.
+• Reef outlines, Great Barrier Reef marine park zones and approximate seabed depth.
+
+COASTAL BARS
+• Queensland designated bars and NSW coastal bars on the chart.
+• Crossing outlook from the tide, swell, wind and daylight: the run-out against the swell
+  flagged, the last of the flood favoured.
+• Nearest Queensland wave buoy, lifejacket rules, and other skippers' bar reports.
+• The passage planner tells you when you'll reach a bar and if leaving earlier is better.
 
 WEATHER AND PASSAGES
 • Wind, gusts, waves, swell, current, tide, rain and storm risk, hour by hour.
-• Weather on the chart: moving wind, current arrows, isobars, rain and storm shading.
-• Passage planner for sail and power: tap start and finish for the fastest, most
-  comfortable or safest route, with tides, wind over tide and storm risk taken into account.
-• Weather window finder for the next 10 days.
+• Weather map with moving wind, isobars, rain radar, cloud, waves and current.
+• Compare forecast models (ECMWF, GFS, ICON, UKMO) to see how sure the forecast is.
+• Passage planner for sail and power that picks the best time to leave.
+
+FISHING TIMES
+• The turns of the tide and first and last light, with the sea state, for the next three days.
 
 OFFLINE
-• Save a reef: photos, chart, depth and 3 days of weather, for when there's no signal.
+• Save a reef: photos, chart, depth, tides and weather, for when there's no signal.
 
 ALSO
 • Man-overboard mark with drift prediction and recovery steps.
-• Measure distances, search reefs and harbours, GPX import and export, backups.
-• Large, clear text and night mode for older eyes and dark cockpits.
+• AIS ships with close-approach alarm (Signal K on the boat, or online AIS with your own key).
+• Marine rescue log-on and due-back reminders.
+• Moorings, ramps, fuel and shared anchorages.
+• Large, clear text and a night look for older eyes and dark cockpits.
 
-Free, no ads, no account. Your position stays on your phone.
+Free, no ads, no account. Your position stays on your phone unless you choose to share.
 
 Anchor Mate is a lookout aid, not an official chart. Always keep a proper watch and check
-the official forecast.
+the official forecast and local notices.
 ```
 
-### App content (Policy → App content) — answers
+### App content (Policy and programmes → App content) — answers
 
-- **Privacy policy:** your link from Step 6.
-- **Ads:** No.
-- **App access:** All functionality available without special access.
-- **Content rating:** questionnaire → category *Utility/Productivity/Other*; answer **No** to
-  violence, sexuality, language, drugs, gambling, user-generated content and sharing location
-  with other users (Remote watch only goes to your own paired phones). Expected rating: Everyone.
-- **Target audience:** 18 and over. Not designed for children.
+- **Privacy policy:** `https://woyal66.github.io/giant-cactus-cobalt-lagoon/privacy.html`
+- **Ads:** No, the app does not contain ads.
+- **App access:** All functionality is available without special access (no login).
+- **Content rating:** start the questionnaire, category **All other app types**. Answers:
+  - Violence, fear, sexuality, language, controlled substances, gambling: **No**.
+  - **Users can interact or exchange content: Yes** — users can share tracks, anchorages,
+    places and coastal bar reports, which other users can see. (No chat or messaging.)
+  - Shares the user's current location with other users: **No** (a shared anchorage or place
+    is a spot the user chooses, not live location; Remote watch goes only to the user's own
+    paired phones).
+  - Digital purchases: **No**.
+  Expected result: Everyone / PEGI 3, with an "Users interact" notice.
+- **Target audience:** **18 and over** only. The app is not designed for children.
 - **News app:** No. **Government app:** No. **Financial features:** none. **Health:** none.
+- **Advertising ID:** the app does **not** use the advertising ID.
 - **Data safety:**
-  - Does the app collect or share user data? **Yes**.
-  - **Location → Precise location:** *Collected* (sent to weather and map services to fetch
-    the area you're viewing). Not shared for advertising. Purpose: **App functionality**.
-    Processed ephemerally: No (you can't promise what those services log). Required: Yes.
-  - Remote watch (optional): the alert includes the boat position. Covered by the same
-    Location entry; mention "optional second-phone alerts" if asked.
-  - Encrypted in transit: **Yes**. Users can request deletion: data is on the phone —
-    choose **No** (there's no account; uninstalling deletes everything) and say so.
-  - No personal info, financial info, contacts, photos, messages or app activity collected.
-- **Foreground service permissions:** the app uses a **Location** foreground service.
-  Choose *"User-initiated location sharing / Navigation"* style task and explain:
-  > "Anchor drag alarm and navigation. While the user has set an anchor watch, is recording
-  > a track or following a route, the app tracks the boat's position with the screen off and
-  > sounds an alarm if the boat drags outside the swing circle, and gives steering cues on a route. A
-  > notification is shown the whole time and the service stops when the watch ends."
+  - Does the app collect or share any of the required user data types? **Yes.**
+  - Is all collected data encrypted in transit? **Yes.**
+  - Do you provide a way for users to request that their data is deleted? **Yes** — shared
+    items can be removed in the app by the phone that shared them; everything else is only on
+    the phone and is deleted by uninstalling. (There are no accounts.)
+  - **Location → Precise location:** *Collected*. Purpose: **App functionality**.
+    Optional? No (the chart needs it). Processed ephemerally? No.
+    Explanation if asked: the map area and boat position are sent to weather, map and (if
+    turned on) AIS services to fetch data for that area; a position is published only when the
+    user taps Share on a track, anchorage or place.
+  - **Personal info → Other info?** No. **App activity → Other user-generated content:**
+    *Collected*, **Optional**, purpose **App functionality** — the comments and notes users
+    choose to share (tracks, anchorages, places, bar reports). Shared with other users only by
+    the user's own action.
+  - Nothing else: no name, email, contacts, photos, messages, payments, app activity,
+    device IDs, health or financial data.
+- **Foreground service permissions:** the app uses a **Location** foreground service. Pick the
+  task that matches *navigation / user-initiated location tracking* and describe it:
+  > "Anchor drag alarm and navigation. While the user has set an anchor watch, is recording a
+  > track or following a route, the app tracks the boat's position with the screen off and
+  > sounds an alarm if the boat drags outside the swing circle, and gives steering cues on a
+  > route. A notification shows the whole time and the service stops when the watch, recording
+  > or route ends."
 
-  Google asks for a short **video** (a phone screen recording is fine, 30–60 s): set an
-  anchor watch, lock the phone, show the notification, unlock, stop the watch. Upload it to
-  YouTube as *Unlisted* and paste the link.
-- **Exact alarms:** not needed; if asked, the app doesn't rely on exact alarms.
+  Google asks for a short **video** (a phone screen recording is fine, 30–60 s): set an anchor
+  watch, lock the phone, show the notification, unlock, stop the watch. Upload it to YouTube as
+  *Unlisted* and paste the link. (**You**: it has to be filmed on your phone.)
+- **Exact alarms:** the app does not depend on exact alarms (the notifications library asks
+  for `SCHEDULE_EXACT_ALARM`; reminders still arrive without it). No declaration needed.
+- **In-app purchases:** none. (The store build includes the Google Play Billing library from
+  the old subscription code, but it never starts in the free app and nothing is sold.)
 
-### Closed test (Test and release → Testing → Closed testing)
+## Step 4 — Upload the build to a closed test (**You** press the buttons)
 
-1. Create a track, upload `app-release.aab`, release notes: *First test version.*
-2. **Testers:** make an email list of your 12+ testers. Send them the opt-in link.
-3. Keep it running **14 days** with at least 12 testers opted in. Ask them to actually use it
-   (an anchor watch overnight is the best test) and send you feedback.
+1. Download the `.aab`: GitHub → **Actions → Android release build → run #35** → Artifacts →
+   `anchor-mate-1.0.0-35` (a zip; inside is `app-release.aab`).
+2. Play Console → **Test and release → Testing → Closed testing → Create track** (or use
+   *Alpha*) → **Create new release**.
+3. Accept **Play App Signing** when asked (Google keeps the app signing key; your upload key
+   only signs uploads).
+4. Upload `app-release.aab`. Release name `1.0.0 (35)`. Release notes:
 
-### Production (after the 14 days)
+```
+<en-AU>
+First test version. Please try an overnight anchor watch with the screen locked, follow a track you've drawn, and check the weather and fishing tabs. Send me anything that looks wrong.
+</en-AU>
+```
 
-**Dashboard → Apply for production** → answer Google's short questions about the test →
-once approved, **Production → Create new release** → upload the same or a newer `.aab` →
-countries: start with Australia (add more later) → **Review and roll out**.
+5. **Countries:** Australia (add more later).
+6. **Testers:** create an email list with your 12+ testers, save, and copy the **opt-in link**.
+7. **Review release → Start rollout to Closed testing** (**You**: this is the submit button for
+   the test; Google reviews it, usually within a few days).
+
+## Step 5 — The 14-day closed test (**You**)
+
+Send testers the opt-in link. At least 12 must stay opted in for 14 days in a row. Ask them to
+actually use it (an overnight anchor watch is the best test) and send feedback. For fixes, run
+the build again with a higher version (1.0.1 …) and upload it to the same test track.
+
+## Step 6 — Production (**You**, after the 14 days)
+
+**Dashboard → Apply for production** → answer Google's questions about the test →
+once approved, **Production → Create new release** → add the same or a newer `.aab` →
+countries: Australia to start → **Review release → Start rollout to Production**.
 Google's review usually takes a few days.
 
 ---
 
 ## Before you upload: check on your own phone
 
-Install the test version from the closed-test link and check:
+Install the APK from the same run (`anchor-mate-1.0.0-35-phone-install-apk`) or the closed-test
+link and check:
 
 1. Anchor watch with the **screen locked**: walk away from a small circle, the alarm sounds.
 2. The notification permission prompt appears on first watch, and the alarm sounds with
-   the phone on silent (Android: the *Anchor alarm* notification channel).
-3. Satellite photos load (your map key works).
+   the phone on silent (Android: the *Anchor and safety alarms* notification channel).
+3. Satellite photos load (Queensland aerial photos take a few seconds per screen).
 4. Top bar and bottom dock are clear of the status bar and gesture bar.
 5. Save a reef offline, turn on aeroplane mode, and check photos, chart, depth and weather.
+6. Follow a drawn track: spoken prompts play, the big steering view opens from the top bar.
+7. Open a coastal bar card (e.g. Jumpinpin): the outlook, buoy reading and tide times show.
