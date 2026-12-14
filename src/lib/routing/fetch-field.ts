@@ -128,7 +128,8 @@ function coords(grid: CorridorGrid) {
   const lng: string[] = [];
   for (const la of grid.lats) for (const lo of grid.lngs) {
     lat.push(la.toFixed(3));
-    lng.push(lo.toFixed(3));
+    // A map panned past the date line (Fiji, Tonga) has longitudes over 180: the service wants −180…180.
+    lng.push((((((lo + 180) % 360) + 360) % 360) - 180).toFixed(3));
   }
   return { lat: lat.join(","), lng: lng.join(",") };
 }

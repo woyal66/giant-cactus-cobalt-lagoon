@@ -44,6 +44,7 @@ import type { Passage } from "@/lib/passages";
 import { fetchTideRise } from "@/lib/tides";
 import { STEER_PRESETS, followStart } from "@/lib/steer";
 import { saveTrackOffline, trackAreaSize } from "./track-offline";
+import { BarCheck } from "./bar-check";
 import { SignedIn, SignedOut, UserButton } from "@/lib/auth/gates";
 import { isNativeApp } from "@/lib/native";
 import { shareGpx } from "@/lib/share-gpx";
@@ -491,6 +492,7 @@ export function LayersPanel() {
   const seamarks = useHelm((s) => s.seamarks);
   const reefOutlines = useHelm((s) => s.reefOutlines);
   const parkZones = useHelm((s) => s.parkZones);
+  const barsOn = useHelm((s) => s.barsOn);
   const setParkZones = useHelm((s) => s.setParkZones);
   const setReefOutlines = useHelm((s) => s.setReefOutlines);
   const officialCharts = useHelm((s) => s.officialCharts);
@@ -599,6 +601,11 @@ export function LayersPanel() {
           onChange={(v) => useHelm.setState({ places: v, placeCard: v ? useHelm.getState().placeCard : null, anchorageCard: v ? useHelm.getState().anchorageCard : null })}
         />
         {places ? <PlaceKindChips /> : null}
+        <ToggleRow
+          label="Coastal bars (Qld and NSW): crossing times and reports"
+          on={barsOn}
+          onChange={(v) => useHelm.setState({ barsOn: v, barCard: v ? useHelm.getState().barCard : null })}
+        />
         <ToggleRow label="Marine park zones (GBR)" on={parkZones} onChange={setParkZones} />
         {parkZones ? <ZoneLegend /> : null}
         <ToggleRow label="Land heights (hill shading and height lines)" on={landHeights} onChange={(v) => useHelm.setState({ landHeights: v })} />
@@ -641,7 +648,7 @@ export function LayersPanel() {
 }
 
 const SETTINGS_SECTIONS = [
-  { id: "display", title: "Look and text", words: "look night red dark sun sunlight bright contrast punch text size font bigger larger auto screen awake on battery sleep" },
+  { id: "display", title: "Look and text", words: "look night red dark sun sunlight bright contrast punch text size font bigger larger auto screen awake on battery sleep fishing fish tide bite" },
   { id: "units", title: "Units", words: "units feet foot metres meters fathoms depth length distance" },
   { id: "steer", title: "Steering and tracks", words: "steer steering track ear guide sound turn record recording yellow line trail crumb reverse corner" },
   { id: "boat", title: "Boat and GPS", words: "boat hull length draft beam bow gps place position manual" },
@@ -666,6 +673,7 @@ export function SettingsPanel() {
   const setTapMode = useHelm((s) => s.setTapMode);
   const setPanel = useHelm((s) => s.setPanel);
   const keepScreenOn = useHelm((s) => s.keepScreenOn);
+  const fishingOn = useHelm((s) => s.fishingOn);
   const [q, setQ] = useState("");
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const show = (id: (typeof SETTINGS_SECTIONS)[number]["id"]) => {
@@ -736,6 +744,11 @@ export function SettingsPanel() {
               label="Keep the screen on while following or recording a route"
               on={keepScreenOn}
               onChange={(v) => useHelm.setState({ keepScreenOn: v })}
+            />
+            <ToggleRow
+              label="Fishing times (tide turns, first and last light) in Weather, arrivals and at anchor"
+              on={fishingOn}
+              onChange={(v) => useHelm.setState({ fishingOn: v })}
             />
           </div>
         </>
@@ -1200,6 +1213,7 @@ export function SavePanel() {
     <Sheet id="save" title="Save track" kicker={`${draft.length} marks · ${formatMeters(len)}`}>
       <RouteCard distM={card.distM} hours={card.hours} litres={card.litres} kn={prefs.motorKn} />
       {draft.length >= 2 ? <HazardCheck points={draft} /> : null}
+      {draft.length >= 2 ? <BarCheck points={draft} /> : null}
       <div className="grid gap-3">
         <label className="grid gap-1">
           <span className="text-t13 text-muted-foreground">Name</span>

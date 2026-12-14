@@ -53,6 +53,7 @@ import { useBatterySaver } from "@/hooks/battery";
 import { TripSummaryPanel } from "@/components/helm/trip-panels";
 import { useHelm } from "@/store/helm";
 import { useVoiceGuide } from "@/components/helm/voice-guide";
+import { BarCard } from "@/components/helm/bar-card";
 
 // The passage planner (and its settings, graph and window finder) loads when first opened.
 // The 3D view (MapLibre, ~1 MB) only loads when opened.
@@ -162,6 +163,7 @@ export function HelmApp() {
       <WxProbeCard />
       <PinCard />
       <AnchorageCard />
+      <BarCard />
       <PlaceCard />
       <AisCard />
       <ArrivalPrompt />

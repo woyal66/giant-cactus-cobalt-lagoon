@@ -18,6 +18,7 @@ export function PinCard() {
   const pin = useHelm((s) => s.wxPin);
   const card = useHelm((s) => s.pinCard);
   const boat = useHelm((s) => s.boat);
+  const fishingOn = useHelm((s) => s.fishingOn);
   const tide = useHelm((s) => s.tideNowMsl);
   const panel = useHelm((s) => s.panel);
   const wx = useWx();
@@ -128,12 +129,25 @@ export function PinCard() {
           variant="outline"
           className="h-11"
           onClick={() => {
-            useHelm.setState({ pinCard: false });
+            useHelm.setState({ pinCard: false, wxView: "forecast" });
             s.setPanel("weather");
           }}
         >
           Forecast here
         </Button>
+        {fishingOn ? (
+          <Button
+            variant="outline"
+            className="h-11"
+            onClick={() => {
+              // Fishing times at this spot: tides, first and last light, and the sea.
+              useHelm.setState({ pinCard: false, wxView: "fishing" });
+              s.setPanel("weather");
+            }}
+          >
+            Fishing here
+          </Button>
+        ) : null}
         <Button
           variant="outline"
           className="h-11"
