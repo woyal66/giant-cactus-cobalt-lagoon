@@ -7,7 +7,7 @@ are marked **You** (Google requires the account owner to do them).
 
 | | Status |
 | --- | --- |
-| Signed upload file (`.aab`) | **Ready.** GitHub → Actions → *Android release build*, run #35 (version 1.0.0, build 35, from `main` on 14 Dec 2026), artifact `anchor-mate-1.0.0-35`. Signed with your upload key (the signing secrets are set). |
+| Signed upload file (`.aab`) | **Ready.** GitHub → Actions → *Android release build*, run #36 (version 1.0.0, build 36, from `main` on 14 Dec 2026, includes the updated privacy and terms text), artifact `anchor-mate-1.0.0-36`. Signed with your upload key (the signing secrets are set). |
 | Android target | Android 16 (API 36), min Android 7 (API 24): meets Google Play's target level rule. |
 | Privacy policy page | **Live:** <https://woyal66.github.io/giant-cactus-cobalt-lagoon/privacy.html> (updated 14 Dec for bar reports, wave buoys and route following). |
 | Terms of use | Live: <https://woyal66.github.io/giant-cactus-cobalt-lagoon/terms.html> (now with rules for shared content, which Google requires for apps where users share content). |
@@ -168,13 +168,13 @@ the official forecast and local notices.
 
 ## Step 4 — Upload the build to a closed test (**You** press the buttons)
 
-1. Download the `.aab`: GitHub → **Actions → Android release build → run #35** → Artifacts →
-   `anchor-mate-1.0.0-35` (a zip; inside is `app-release.aab`).
+1. Download the `.aab`: GitHub → **Actions → Android release build → run #36** → Artifacts →
+   `anchor-mate-1.0.0-36` (a zip; inside is `app-release.aab`).
 2. Play Console → **Test and release → Testing → Closed testing → Create track** (or use
    *Alpha*) → **Create new release**.
 3. Accept **Play App Signing** when asked (Google keeps the app signing key; your upload key
    only signs uploads).
-4. Upload `app-release.aab`. Release name `1.0.0 (35)`. Release notes:
+4. Upload `app-release.aab`. Release name `1.0.0 (36)`. Release notes:
 
 ```
 <en-AU>
@@ -204,7 +204,7 @@ Google's review usually takes a few days.
 
 ## Before you upload: check on your own phone
 
-Install the APK from the same run (`anchor-mate-1.0.0-35-phone-install-apk`) or the closed-test
+Install the APK from the same run (`anchor-mate-1.0.0-36-phone-install-apk`) or the closed-test
 link and check:
 
 1. Anchor watch with the **screen locked**: walk away from a small circle, the alarm sounds.
